@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF1A1A1A</color>
+    <color name="primary">#FF2B6FE8</color>
+    <color name="secondary">#FFC6FF00</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="grey_100">#FFF5F5F5</color>
+    <color name="grey_200">#FFE8E8E8</color>
+    <color name="grey_400">#FFBDBDBD</color>
+    <color name="grey_600">#FF757575</color>
+    <color name="grey_A45">#FFA0A0A0</color>
+    <color name="error">#FFD32F2F</color>
+    <color name="task_color_1">#FF2B6FE8</color>
+    <color name="task_color_2">#FFFF5252</color>
+    <color name="task_color_3">#FF66BB6A</color>
+    <color name="task_color_4">#FFFFCA28</color>
+    <color name="task_color_5">#FFAB47BC</color>
+    <color name="task_color_6">#FF26C6DA</color>
+    <color name="task_color_7">#FFFF7043</color>
+    <color name="task_color_8">#FF8D6E63</color>
+    <color name="background">#FFFAFAFA</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="divider">#FFE0E0E0</color>
+    <color name="hint_text">#FFB0B0B0</color>
+    <color name="primary_dark">#FF1A4FBF</color>
+</resources>

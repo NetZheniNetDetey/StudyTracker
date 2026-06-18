@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StudyTracker</string>
+    <string name="app_tagline">Ваш учебный помощник</string>
+
+    <!-- Login -->
+    <string name="login_title">Вход</string>
+    <string name="email_hint">example@email.ru</string>
+    <string name="email_label">Введите почту</string>
+    <string name="password_label">Пароль</string>
+    <string name="password_hint">Введите пароль</string>
+    <string name="forgot_password">Забыли пароль?</string>
+    <string name="btn_login">Войти</string>
+    <string name="no_account">У вас нет аккаунта?</string>
+    <string name="register_link">Зарегистрироваться</string>
+
+    <!-- Register -->
+    <string name="register_title">Регистрация</string>
+    <string name="email_register_label">Введите email</string>
+    <string name="btn_register">Зарегистрироваться</string>
+    <string name="have_account">У меня есть аккаунт.</string>
+    <string name="login_link">Войти</string>
+
+    <!-- Success -->
+    <string name="register_success_title">Вы зарегистрированы!</string>
+    <string name="register_success_subtitle">Начните отслеживать свои задачи уже сейчас</string>
+    <string name="btn_start">Начать</string>
+
+    <!-- Home -->
+    <string name="home_title">Мое обучение</string>
+    <string name="active_tasks_label">Задач активных</string>
+    <string name="tasks_today">Задачи сегодня</string>
+
+    <!-- Task -->
+    <string name="task_name_label">Название</string>
+    <string name="task_name_hint">Введите описание задачи</string>
+    <string name="task_description_hint">Введите описание задачи</string>
+    <string name="task_color_label">Цвет</string>
+    <string name="task_date_label">Дата</string>
+    <string name="task_date_value">Сегодня, 1 июня</string>
+    <string name="task_time_label">Время начала</string>
+    <string name="task_time_value">00:00</string>
+    <string name="task_duration_label">Задать историю</string>
+    <string name="task_duration_value">00:00 – 12:00</string>
+    <string name="task_reminder_label">Напоминание</string>
+    <string name="task_reminder_off">Отключено</string>
+    <string name="btn_save">Сохранить</string>
+    <string name="add_task">Добавить задачу</string>
+
+    <!-- Reminders -->
+    <string name="reminder_15min">За 15 мин</string>
+    <string name="reminder_1hour">За 1 час</string>
+    <string name="reminder_1day">За 1 день</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Профиль</string>
+    <string name="personal_info">Личная информация</string>
+    <string name="name_label">Имя</string>
+    <string name="name_hint">Иван</string>
+    <string name="surname_label">Фамилия</string>
+    <string name="surname_hint">Иванов</string>
+    <string name="patronymic_label">Отчество</string>
+    <string name="patronymic_hint">Иванович</string>
+    <string name="contacts_label">Контакты</string>
+    <string name="email_contact_label">Электронная почта</string>
+    <string name="email_contact_hint">ivan@gmail.com</string>
+    <string name="btn_logout">Выйти из профиля</string>
+    <string name="btn_delete_account">Удалить аккаунт</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_profile">Профиль</string>
+    <string name="nav_back">Назад</string>
+</resources>
