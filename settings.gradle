@@ -13,5 +13,8 @@ dependencyResolutionManagement {
     }
 }
 
+enableFeaturePreview('TYPESAFE_PROJECT_ACCESSORS')
+
 rootProject.name = "StudyTracker"
 include ':app'
+include ':shared'

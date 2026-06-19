@@ -3,17 +3,31 @@ package com.studytracker.ui.task
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
-import android.widget.*
-import androidx.activity.viewModels
+import android.widget.Button
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.studytracker.R
+import com.studytracker.shared.domain.task.model.NotificationOffset
+import com.studytracker.shared.domain.task.model.TaskColor
+import com.studytracker.shared.domain.task.model.hex
+import com.studytracker.shared.foundation.onFailure
+import com.studytracker.viewmodel.TaskDraft
 import com.studytracker.viewmodel.TaskViewModel
-import java.text.SimpleDateFormat
-import java.util.*
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import org.koin.androidx.viewmodel.ext.android.viewModel
+import java.time.format.DateTimeFormatter
+import java.util.Calendar
+import java.util.Locale
 
 class TaskDetailActivity : AppCompatActivity() {
 
@@ -21,7 +35,7 @@ class TaskDetailActivity : AppCompatActivity() {
         const val EXTRA_TASK_ID = "extra_task_id"
     }
 
-    private val viewModel: TaskViewModel by viewModels()
+    private val viewModel: TaskViewModel by viewModel()
 
     private lateinit var btnBack: ImageButton
     private lateinit var btnDelete: ImageButton
@@ -42,7 +56,7 @@ class TaskDetailActivity : AppCompatActivity() {
     private lateinit var llDurationPicker: View
     private lateinit var llReminderPicker: View
 
-    private val dateFormat = SimpleDateFormat("d MMMM", Locale("ru"))
+    private val dateFormat = DateTimeFormatter.ofPattern("d MMMM", Locale("ru"))
     private var selectedColorView: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,16 +64,21 @@ class TaskDetailActivity : AppCompatActivity() {
         setContentView(R.layout.activity_task_detail)
 
         bindViews()
+        setupColorDots()
+        setupListeners()
 
         val taskId = intent.getStringExtra(EXTRA_TASK_ID)
         if (taskId != null) {
-            viewModel.loadTask(taskId)
             btnDelete.visibility = View.VISIBLE
+            lifecycleScope.launch {
+                if (!viewModel.loadTask(taskId)) {
+                    Toast.makeText(this@TaskDetailActivity, "Не удалось загрузить задачу", Toast.LENGTH_SHORT).show()
+                }
+                populateFromDraft()
+            }
+        } else {
+            populateFromDraft()
         }
-
-        setupColorDots()
-        setupListeners()
-        populateFromViewModel()
     }
 
     private fun bindViews() {
@@ -85,29 +104,28 @@ class TaskDetailActivity : AppCompatActivity() {
 
     private fun setupColorDots() {
         for (i in 0 until llColors.childCount) {
+            val color = TaskColor.entries.getOrNull(i) ?: break
             val dot = llColors.getChildAt(i)
+            dot.tag = color
+            paintDot(dot, color, selected = false)
             dot.setOnClickListener { selectColorDot(dot) }
         }
-        // Select first dot by default
-        selectedColorView = llColors.getChildAt(0)
+    }
+
+    private fun paintDot(dot: View, color: TaskColor, selected: Boolean) {
+        dot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.parseColor(color.hex))
+            if (selected) setStroke(6, Color.WHITE)
+        }
     }
 
     private fun selectColorDot(dot: View) {
-        // Reset previous selection visual
         selectedColorView?.let { prev ->
-            val tag = prev.tag as? String ?: "#2B6FE8"
-            prev.background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.parseColor(tag))
-            }
+            (prev.tag as? TaskColor)?.let { paintDot(prev, it, selected = false) }
         }
-        // Mark selected
-        val color = dot.tag as? String ?: "#2B6FE8"
-        dot.background = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(Color.parseColor(color))
-            setStroke(6, Color.WHITE)
-        }
+        val color = dot.tag as? TaskColor ?: TaskColor.BLUE
+        paintDot(dot, color, selected = true)
         selectedColorView = dot
         viewModel.setColor(color)
     }
@@ -116,92 +134,126 @@ class TaskDetailActivity : AppCompatActivity() {
         btnBack.setOnClickListener { finish() }
 
         btnDelete.setOnClickListener {
-            viewModel.deleteTask()
-            finish()
+            lifecycleScope.launch {
+                val result = viewModel.delete()
+                if (result == null || result.isRight) {
+                    finish()
+                } else {
+                    Toast.makeText(this@TaskDetailActivity, "Не удалось удалить", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         etTaskName.setOnFocusChangeListener { _, _ ->
-            viewModel.setName(etTaskName.text?.toString() ?: "")
+            viewModel.setTitle(etTaskName.text?.toString() ?: "")
         }
 
-        // Date picker
         llDatePicker.setOnClickListener {
-            val cal = Calendar.getInstance()
-            DatePickerDialog(this, { _, y, m, d ->
-                cal.set(y, m, d)
-                tvDate.text = dateFormat.format(cal.time)
-                viewModel.setDate(cal.time)
-            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-                .show()
+            val d = viewModel.draft.value.date
+            DatePickerDialog(this, { _, y, m, day ->
+                val picked = LocalDate.parse(String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, day))
+                viewModel.setDate(picked)
+                tvDate.text = formatDate(picked)
+            }, d.year, d.monthNumber - 1, d.dayOfMonth).show()
         }
 
-        // Start time picker
         llStartTimePicker.setOnClickListener {
-            val cal = Calendar.getInstance()
-            TimePickerDialog(this, { _, h, min ->
-                val time = String.format("%02d:%02d", h, min)
-                tvStartTime.text = time
+            showTimePicker { time ->
                 viewModel.setStartTime(time)
-                updateDurationDisplay()
-            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+                tvStartTime.text = time
+                tvDuration.text = durationText()
+            }
         }
 
-        // End time / duration picker
         llDurationPicker.setOnClickListener {
-            val cal = Calendar.getInstance()
-            TimePickerDialog(this, { _, h, min ->
-                val time = String.format("%02d:%02d", h, min)
+            showTimePicker { time ->
                 viewModel.setEndTime(time)
-                updateDurationDisplay()
-            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+                tvDuration.text = durationText()
+            }
         }
 
-        // Reminder toggle
         llReminderPicker.setOnClickListener {
-            val isVisible = llReminderOptions.visibility == View.VISIBLE
-            llReminderOptions.visibility = if (isVisible) View.GONE else View.VISIBLE
+            val visible = llReminderOptions.visibility == View.VISIBLE
+            llReminderOptions.visibility = if (visible) View.GONE else View.VISIBLE
         }
 
-        // Reminder chips
-        fun selectReminderChip(selected: TextView, minutes: Int) {
-            listOf(chipReminder15, chipReminder1h, chipReminder1d).forEach {
-                it.setBackgroundResource(R.drawable.bg_inactive_chip)
-                it.setTextColor(getColor(R.color.grey_600))
-            }
-            selected.setBackgroundResource(R.drawable.bg_active_chip)
-            selected.setTextColor(getColor(R.color.white))
-            viewModel.setReminder(minutes)
-            tvReminder.text = viewModel.reminderLabel()
+        chipReminder15.setOnClickListener { selectReminderChip(chipReminder15, NotificationOffset.TEN_MINUTES) }
+        chipReminder1h.setOnClickListener { selectReminderChip(chipReminder1h, NotificationOffset.ONE_HOUR) }
+        chipReminder1d.setOnClickListener { selectReminderChip(chipReminder1d, NotificationOffset.ONE_DAY) }
+
+        btnSave.setOnClickListener { save() }
+    }
+
+    private fun showTimePicker(onPicked: (String) -> Unit) {
+        val now = Calendar.getInstance()
+        TimePickerDialog(this, { _, h, min ->
+            onPicked(String.format(Locale.US, "%02d:%02d", h, min))
+        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show()
+    }
+
+    private fun selectReminderChip(selected: TextView, offset: NotificationOffset) {
+        listOf(chipReminder15, chipReminder1h, chipReminder1d).forEach {
+            it.setBackgroundResource(R.drawable.bg_inactive_chip)
+            it.setTextColor(getColor(R.color.grey_600))
         }
+        selected.setBackgroundResource(R.drawable.bg_active_chip)
+        selected.setTextColor(getColor(R.color.white))
+        viewModel.setReminder(offset)
+        tvReminder.text = reminderLabel(offset)
+    }
 
-        chipReminder15.setOnClickListener { selectReminderChip(chipReminder15, 15) }
-        chipReminder1h.setOnClickListener { selectReminderChip(chipReminder1h, 60) }
-        chipReminder1d.setOnClickListener { selectReminderChip(chipReminder1d, 1440) }
-
-        // Save
-        btnSave.setOnClickListener {
-            viewModel.setName(etTaskName.text?.toString() ?: "")
-            if (viewModel.saveTask()) {
-                finish()
-            } else {
-                tilTaskName.error = "Введите название задачи"
+    private fun save() {
+        viewModel.setTitle(etTaskName.text?.toString() ?: "")
+        tilTaskName.error = null
+        btnSave.isEnabled = false
+        lifecycleScope.launch {
+            val result = viewModel.save()
+            btnSave.isEnabled = true
+            when {
+                result == null -> tilTaskName.error = "Введите название задачи"
+                result.isRight -> finish()
+                else -> result.onFailure { failure ->
+                    Toast.makeText(
+                        this@TaskDetailActivity,
+                        failure.displayMessage ?: "Не удалось сохранить",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
             }
         }
     }
 
-    private fun updateDurationDisplay() {
-        val task = viewModel.task.value
-        tvDuration.text = "${task.startTime} – ${task.endTime}"
+    private fun durationText(): String {
+        val d = viewModel.draft.value
+        return d.endTime?.let { "${d.startTime} – $it" } ?: d.startTime
     }
 
-    private fun populateFromViewModel() {
-        val task = viewModel.task.value
-        etTaskName.setText(task.name)
-        if (task.date.time > 0) {
-            tvDate.text = dateFormat.format(task.date)
+    private fun formatDate(date: LocalDate): String =
+        java.time.LocalDate.parse(date.toString()).format(dateFormat)
+
+    private fun reminderLabel(offset: NotificationOffset?): String = when (offset) {
+        NotificationOffset.TEN_MINUTES -> getString(R.string.reminder_15min)
+        NotificationOffset.ONE_HOUR -> getString(R.string.reminder_1hour)
+        NotificationOffset.ONE_DAY -> getString(R.string.reminder_1day)
+        null -> getString(R.string.task_reminder_off)
+    }
+
+    private fun populateFromDraft() {
+        val d: TaskDraft = viewModel.draft.value
+        etTaskName.setText(d.title)
+
+        val index = TaskColor.entries.indexOf(d.color).coerceAtLeast(0)
+        llColors.getChildAt(index)?.let { selectColorDot(it) }
+
+        tvDate.text = formatDate(d.date)
+        tvStartTime.text = d.startTime
+        tvDuration.text = durationText()
+        tvReminder.text = reminderLabel(d.notificationOffset)
+        when (d.notificationOffset) {
+            NotificationOffset.TEN_MINUTES -> selectReminderChip(chipReminder15, NotificationOffset.TEN_MINUTES)
+            NotificationOffset.ONE_HOUR -> selectReminderChip(chipReminder1h, NotificationOffset.ONE_HOUR)
+            NotificationOffset.ONE_DAY -> selectReminderChip(chipReminder1d, NotificationOffset.ONE_DAY)
+            null -> Unit
         }
-        tvStartTime.text = task.startTime
-        tvDuration.text = "${task.startTime} – ${task.endTime}"
-        tvReminder.text = viewModel.reminderLabel()
     }
 }

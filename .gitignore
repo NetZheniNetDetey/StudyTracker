@@ -1,0 +1,50 @@
+# Gradle
+.gradle/
+build/
+**/build/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# Kotlin
+.kotlin/
+
+# Android
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+local.properties
+proguard/
+captures/
+.externalNativeBuild/
+.cxx/
+release/
+
+# IntelliJ / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.navigation/
+
+# macOS
+.DS_Store
+
+# Logs & temp
+*.log
+*.hprof
+*.tmp
+
+# Keystore (do not commit signing material)
+*.jks
+*.keystore
+
+# iOS / Xcode (KMP)
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.swiftpm/
+Pods/

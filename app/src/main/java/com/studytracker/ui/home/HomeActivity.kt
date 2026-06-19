@@ -3,7 +3,7 @@ package com.studytracker.ui.home
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import androidx.activity.viewModels
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -16,12 +16,13 @@ import com.studytracker.ui.task.TaskDetailActivity
 import com.studytracker.viewmodel.HomeViewModel
 import com.studytracker.viewmodel.TaskFilter
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import android.widget.LinearLayout
 import android.widget.TextView
 
 class HomeActivity : AppCompatActivity() {
 
-    private val viewModel: HomeViewModel by viewModels()
+    private val viewModel: HomeViewModel by viewModel()
     private lateinit var taskAdapter: TaskAdapter
 
     private lateinit var rvTasks: RecyclerView
@@ -63,7 +64,7 @@ class HomeActivity : AppCompatActivity() {
                 intent.putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.id)
                 startActivity(intent)
             },
-            onCheckChanged = { task -> viewModel.toggleDone(task.id) }
+            onCheckChanged = { task -> viewModel.toggleDone(task) }
         )
         rvTasks.apply {
             layoutManager = LinearLayoutManager(this@HomeActivity)
@@ -124,8 +125,14 @@ class HomeActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
-            viewModel.allTasks.collect {
-                tvActiveCount.text = viewModel.activeCount()
+            viewModel.progress.collect { tvActiveCount.text = it }
+        }
+        lifecycleScope.launch {
+            viewModel.error.collect { message ->
+                if (message != null) {
+                    Toast.makeText(this@HomeActivity, message, Toast.LENGTH_SHORT).show()
+                    viewModel.consumeError()
+                }
             }
         }
     }
@@ -133,5 +140,6 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         bottomNav.selectedItemId = R.id.navHome
+        viewModel.refresh()
     }
 }

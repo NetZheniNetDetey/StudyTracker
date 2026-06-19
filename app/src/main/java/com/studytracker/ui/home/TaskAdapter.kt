@@ -11,7 +11,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.studytracker.R
-import com.studytracker.data.model.Task
+import com.studytracker.shared.domain.task.model.Task
+import com.studytracker.shared.domain.task.model.hex
 
 class TaskAdapter(
     private val onTaskClick: (Task) -> Unit,
@@ -28,18 +29,16 @@ class TaskAdapter(
 
         fun bind(task: Task) {
             tvTime.text = task.startTime
-            tvTaskName.text = task.name
-            tvTaskDuration.text = "${task.startTime} – ${task.endTime}"
+            tvTaskName.text = task.title
+            tvTaskDuration.text = task.intervalEnd?.let { "${task.startTime} – $it" } ?: task.startTime
 
-            // Color indicator
             try {
-                viewColorIndicator.setBackgroundColor(Color.parseColor(task.color))
+                viewColorIndicator.setBackgroundColor(Color.parseColor(task.color.hex))
             } catch (e: Exception) {
-                viewColorIndicator.setBackgroundColor(Color.parseColor("#2B6FE8"))
+                viewColorIndicator.setBackgroundColor(Color.parseColor("#2F6BFF"))
             }
 
-            // Strike-through when done
-            if (task.isDone) {
+            if (task.isCompleted) {
                 tvTaskName.paintFlags = tvTaskName.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 tvTaskName.alpha = 0.5f
             } else {
@@ -47,10 +46,12 @@ class TaskAdapter(
                 tvTaskName.alpha = 1f
             }
 
-            cbTaskDone.isChecked = task.isDone
+            // Avoid the recycled listener firing during rebind.
+            cbTaskDone.setOnCheckedChangeListener(null)
+            cbTaskDone.isChecked = task.isCompleted
 
             cardTask.setOnClickListener { onTaskClick(task) }
-            cbTaskDone.setOnCheckedChangeListener { _, _ -> onCheckChanged(task) }
+            cbTaskDone.setOnClickListener { onCheckChanged(task) }
         }
     }
 

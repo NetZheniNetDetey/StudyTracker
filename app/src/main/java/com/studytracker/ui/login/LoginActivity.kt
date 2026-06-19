@@ -3,16 +3,26 @@ package com.studytracker.ui.login
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.Button
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.studytracker.R
+import com.studytracker.shared.domain.auth.repository.AuthRepository
+import com.studytracker.shared.foundation.onFailure
+import com.studytracker.shared.foundation.onSuccess
+import com.studytracker.shared.storage.TokenStore
 import com.studytracker.ui.home.HomeActivity
 import com.studytracker.ui.register.RegisterActivity
-import android.widget.Button
-import android.widget.TextView
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 class LoginActivity : AppCompatActivity() {
+
+    private val authRepository: AuthRepository by inject()
+    private val tokenStore: TokenStore by inject()
 
     private lateinit var tilEmail: TextInputLayout
     private lateinit var tilPassword: TextInputLayout
@@ -29,6 +39,7 @@ class LoginActivity : AppCompatActivity() {
 
         bindViews()
         setupListeners()
+        routeIfLoggedIn()
     }
 
     private fun bindViews() {
@@ -50,7 +61,14 @@ class LoginActivity : AppCompatActivity() {
         }
 
         tvForgotPassword.setOnClickListener {
-            // TODO: Implement password reset
+            // TODO: реализовать восстановление пароля (POST /auth/forgot-password)
+        }
+    }
+
+    /** If a session already exists, skip login and go straight to Home. */
+    private fun routeIfLoggedIn() {
+        lifecycleScope.launch {
+            if (tokenStore.currentRefresh() != null) navigateToHome()
         }
     }
 
@@ -58,28 +76,35 @@ class LoginActivity : AppCompatActivity() {
         val email = etEmail.text?.toString()?.trim() ?: ""
         val password = etPassword.text?.toString() ?: ""
 
-        // Reset errors
         tilEmail.error = null
         tilPassword.error = null
         tvError.visibility = View.GONE
 
         var valid = true
-
         if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             tilEmail.error = "Введите корректный email"
             valid = false
         }
-
         if (password.length < 6) {
             tilPassword.error = "Пароль должен быть не менее 6 символов"
             valid = false
         }
-
         if (!valid) return
 
-        // TODO: Replace with real auth (Firebase/backend)
-        // For demo, accept any valid-format credentials
-        navigateToHome()
+        setLoading(true)
+        lifecycleScope.launch {
+            authRepository.login(email, password)
+                .onSuccess { navigateToHome() }
+                .onFailure { failure ->
+                    setLoading(false)
+                    tvError.text = failure.displayMessage ?: "Не удалось войти"
+                    tvError.visibility = View.VISIBLE
+                }
+        }
+    }
+
+    private fun setLoading(loading: Boolean) {
+        btnLogin.isEnabled = !loading
     }
 
     private fun navigateToHome() {
